@@ -94,7 +94,7 @@ class AccountManager:
                         self.register_exception(OperationException(OperationResponse.INCORRECT_RESPONSE, response))
             return None
 
-def call_register(self, login: str, password: str) -> OperationResponse:
+    def call_register(self, login: str, password: str) -> OperationResponse:
         assert self.server_auth_data is not None
         response = self.server_auth_data.register(login, password)
         if response.code == OperationResponse.SUCCEED:
