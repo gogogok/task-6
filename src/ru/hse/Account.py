@@ -1,4 +1,4 @@
-import random
+import secrets
 from typing import Optional
 
 from ru.hse.IAccountDataSource import IAccountDataSource
@@ -12,7 +12,7 @@ class Account:
         self._private_key: list[str] = [""] * 256
         self.active_session: Optional[int] = None
 
-        r = random.Random(hash(login))
+        r = secrets.SystemRandom()
         for i in range(len(self._private_key)):
             self._private_key[i] = f"{r.getrandbits(64)} {r.random()}"
 

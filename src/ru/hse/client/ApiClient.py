@@ -1,5 +1,6 @@
-import subprocess
+import subprocess  # nosec B404
 import requests
+import shutil
 
 from ru.hse.IAccountDataSource import IAccountDataSource
 from ru.hse.IAuthorizationSource import IAuthorizationSource
@@ -19,6 +20,7 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
                 f"{self.connection_uri}/account/withdraw",
                 json=json_body,
                 headers=headers,
+                timeout=10,
             )
             response.raise_for_status()
             return OperationResponse.from_string(response.text)
@@ -35,7 +37,7 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
                 f"{self.connection_uri}/account/deposit",
                 json=json_body,
                 headers=headers,
-                verify=False,
+                timeout=10,
             )
             response.raise_for_status()
             return OperationResponse.from_string(response.text)
@@ -52,6 +54,7 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
                 f"{self.connection_uri}/account/balance",
                 json=json_body,
                 headers=headers,
+                timeout=10,
             )
             response.raise_for_status()
             return OperationResponse.from_string(response.text)
@@ -65,7 +68,10 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
         headers = {"Content-Type": "application/json"}
         try:
             response = requests.post(
-                f"{self.connection_uri}/register", json=data, headers=headers
+                f"{self.connection_uri}/register",
+                json=data,
+                headers=headers,
+                timeout=10,
             )
             response.raise_for_status()
             return OperationResponse.from_string(response.text)
@@ -78,12 +84,27 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
         if not host or host.startswith("-"):
             return False
 
+        executable = shutil.which("ping")
+        if executable is None:
+            return False
+
         for _ in range(retry_count):
-            proc = subprocess.run(["ping", "-c", "1", host], check=False)
-            if proc.returncode == 0:
+            if self._ping_once(executable, host):
                 return True
 
         return False
+
+    @staticmethod
+    def _ping_once(executable: str, host: str) -> bool:
+        try:
+            proc = subprocess.run(  # nosec B603
+                [executable, "-c", "1", host],
+                check=False,
+                timeout=5,
+            )
+            return proc.returncode == 0
+        except subprocess.TimeoutExpired:
+            return False
 
     def login(self, login: str, password: str) -> OperationResponse:
         data = {"login": login, "password": password}
@@ -91,7 +112,7 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
 
         try:
             response = requests.post(
-                f"{self.connection_uri}/login", json=data, headers=headers
+                f"{self.connection_uri}/login", json=data, headers=headers, timeout=10
             )
 
             response.raise_for_status()
@@ -106,7 +127,10 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
         headers = {"Content-Type": "application/json"}
         try:
             response = requests.post(
-                f"{self.connection_uri}/account/logout", json=json_body, headers=headers
+                f"{self.connection_uri}/account/logout",
+                json=json_body,
+                headers=headers,
+                timeout=10,
             )
 
             response.raise_for_status()

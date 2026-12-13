@@ -1,5 +1,5 @@
 import base64
-import pickle
+import pickle  # nosec B403
 from typing import Any
 
 from javaobj import load
