@@ -1,0 +1,75 @@
+
+name: Static Analysis
+
+on: [push, pull_request]
+
+jobs:
+  static-analysis:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install -r requirements-dev.txt
+
+      - name: Run checks
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          REPORT=static-analysis.md
+          echo "# Static Analysis Report" > "$REPORT"
+
+          run_check() {
+            local name="$1"
+            shift
+
+            printf '\n## %s\n\n```text\n' "$name" >> "$REPORT"
+
+            if "$@" 2>&1 | tee -a "$REPORT"; then
+              status=0
+            else
+              status=$?
+            fi
+
+            printf '\n```\n\nExit code: `%s`\n' "$status" >> "$REPORT"
+
+            return "$status"
+          }
+
+          run_check "1. Black" black --check --diff src
+          run_check "2. Flake8" flake8 src --extend-ignore=CCR001,E203
+          run_check "3. Cognitive Complexity" flake8 src --select=CCR001 --max-cognitive-complexity=7
+          run_check "4. Pyrefly" pyrefly check
+          run_check "5. Vulture" vulture src vulture_whitelist.py
+          run_check "6. Bandit" bandit -r src
+          run_check "7. Pytest" pytest -q
+
+      - name: Publish report
+        if: always()
+        run: |
+          if [ -f static-analysis.md ]; then
+            cat static-analysis.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: static-analysis-report
+          path: static-analysis.md
