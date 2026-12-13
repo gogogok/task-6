@@ -1,28 +1,33 @@
 import os
 import time
-import socket
 import pytest
-from subprocess import Popen, PIPE
+from subprocess import Popen, PIPE, STDOUT
 from pathlib import Path
 from random import randint
 
 from ru.hse.client.Client import Client
 
 
-def _wait_port(host: str, port: int, timeout_s: float = 10.0) -> None:
-    deadline = time.time() + timeout_s
-    while time.time() < deadline:
-        try:
-            with socket.create_connection((host, port), timeout=0.3):
-                return
-        except OSError:
-            time.sleep(0.1)
-    raise RuntimeError(f"Server did not start on {host}:{port} within {timeout_s}s")
+def _wait_server(process, log_path, timeout_s=30):
+    deadline = time.monotonic() + timeout_s
+
+    while time.monotonic() < deadline:
+        log = log_path.read_text(encoding="utf-8", errors="replace")
+
+        if process.poll() is not None:
+            raise RuntimeError(f"Server stopped:\n{log}")
+
+        if "Server is running on http://localhost:7000" in log:
+            return
+
+        time.sleep(0.1)
+
+    raise RuntimeError("Server startup timeout")
 
 
 class TestServerClientSystem:
     @pytest.fixture(scope="module", autouse=True)
-    def server_for_tests(self):
+    def server_for_tests(self, tmp_path_factory):
         server_url = os.getenv("SERVER_URL")
         if server_url:
             yield "external-server"
@@ -32,17 +37,24 @@ class TestServerClientSystem:
         server_dir = project_root / "server"
         jar_path = server_dir / "HomeTask04Java.jar"
 
-        process = Popen(
-            ["java", "-jar", jar_path.name],
-            cwd=str(server_dir),
-            stdin=PIPE,
-            stdout=PIPE,
-            stderr=PIPE,
-            text=True,
-        )
+        log_path = tmp_path_factory.mktemp("server") / "server.log"
 
+        with log_path.open("w") as log_file:
+            process = Popen(
+                ["java", "-jar", jar_path.name],
+                cwd=str(server_dir),
+                stdin=PIPE,
+                stdout=log_file,
+                stderr=STDOUT,
+                text=True,
+            )
 
-        _wait_port("127.0.0.1", 7000, timeout_s=12)
+        try:
+            _wait_server(process, log_path)
+        except RuntimeError:
+            process.kill()
+            process.wait()
+            raise
 
         yield "local-server"
 
