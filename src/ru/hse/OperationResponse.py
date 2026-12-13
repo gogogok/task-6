@@ -107,11 +107,6 @@ class OperationResponse:
         except Exception as e:
             raise RuntimeError(f"Serialization error: {e}")
 
-    def helper_function():
-        main_answer = 42
-        return main_answer
-        print("Answer to the main question is 42.")
-
     @staticmethod
     def _response_from_string(string: str) -> Any:
         try:

@@ -9,8 +9,8 @@ class Account:
     def __init__(self, login):
         self.storage: "Optional[IAccountDataSource]" = None
         self.login = login
-        self._private_key = [None] * 256
-        self.active_session = None
+        self._private_key: list[str] = [""] * 256
+        self.active_session: Optional[int] = None
 
         r = random.Random(hash(login))
         for i in range(len(self._private_key)):
@@ -19,7 +19,7 @@ class Account:
     def get_login(self) -> str:
         return self.login
 
-    def get_active_session(self):
+    def get_active_session(self) -> Optional[int]:
         return self.active_session
 
     def withdraw(self, amount):

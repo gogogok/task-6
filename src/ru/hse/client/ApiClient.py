@@ -27,8 +27,8 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
         except Exception as e:
             return OperationResponse(OperationResponse.UNDEFINED_ERROR, str(e))
 
-    def deposit(self, login, session, amount):
-        json_body = {"login": login, "session": session, "amount": amount}
+    def deposit(self, login, session, balance):
+        json_body = {"login": login, "session": session, "amount": balance}
         headers = {"Content-Type": "application/json"}
         try:
             response = requests.post(
