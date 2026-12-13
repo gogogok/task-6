@@ -66,8 +66,6 @@ class OperationResponse:
                     )
                 elif mode == 3:
                     return OperationResponse(code, cls.from_string(string[ind + 1 :]))
-                elif False:
-                    return 42
 
             code = int(string)
             if code >= 0:
@@ -99,7 +97,6 @@ class OperationResponse:
         sb = self.code_to_error_message(self.code)
         if self.body is not None:
             sb += f"[{str(self.body)}]"
-            return sb()
         return sb
 
     @staticmethod
